@@ -1,0 +1,54 @@
+{
+  "A": {
+    "poisson": {
+      "intercept": null,
+      "overeating": null
+    },
+    "bloating": {
+      "A": {
+        "intercept": null,
+        "flatulence": null,
+        "fodmap": null
+      },
+      "B": {
+        "intercept": null,
+        "flatulence": null,
+        "fodmap": null,
+        "stress": null
+      },
+      "C": {
+        "intercept": null,
+        "flatulence": null,
+        "fodmap": null,
+        "stress": null,
+        "interaction": null
+      }
+    }
+  },
+  "B": {
+    "poisson": {
+      "intercept": null,
+      "overeating": null
+    },
+    "bloating": {
+      "A": {
+        "intercept": null,
+        "flatulence": null,
+        "fodmap": null
+      },
+      "B": {
+        "intercept": null,
+        "flatulence": null,
+        "fodmap": null,
+        "stress": null
+      },
+      "C": {
+        "intercept": null,
+        "flatulence": null,
+        "fodmap": null,
+        "stress": null,
+        "interaction": null
+      }
+    }
+  }
+}
