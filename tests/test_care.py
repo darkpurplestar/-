@@ -178,12 +178,46 @@ def test_flags_missing_and_severity(records):
 
 
 def test_screen_does_not_treat_missing_answers_as_no():
-    assert symptom_screen(ADULT, 6, 1, [True, True, None]) == "문진 미완료"
-    assert symptom_screen(ADULT, 6, 1, [True, True, False]) == "증상기준 충족 가능성"
-    assert symptom_screen(ADULT, 2, 1, [True]*3) == "부분 충족"
-    assert symptom_screen(ADULT, 0, 0, [False]*3) == "현재 자료로는 충족하지 않음"
-    assert symptom_screen(MINOR, 2, 4, [True, False, False], "복통 지속") == "증상기준 충족 가능성"
-    assert symptom_screen(MINOR, 2, 4, [True]*3, "복통 해소") == "부분 충족"
+    args = dict(intermittent=True, menses_only=False)
+    assert symptom_screen(ADULT, 6, 3, [True, True, None], **args) == "문진 미완료"
+    assert symptom_screen(ADULT, 6, 3, [True, True, False], **args) == "문진상 증상 요건에 부합"
+    assert symptom_screen(ADULT, 6, 2.9, [True]*3, **args) == "부분 충족"
+    assert symptom_screen(ADULT, 5, 3, [True]*3, **args) == "부분 충족"
+    assert symptom_screen(ADULT, 0, 0, [False]*3, **args) == "현재 자료로는 충족하지 않음"
+    assert symptom_screen(MINOR, 2, 4, [True]*3, **args) == "문진 미완료"
+    assert symptom_screen(MINOR, 2, 4, [True, False, False], predominant=True, **args) == "문진상 증상 요건에 부합"
+    assert symptom_screen(MINOR, 2, 4, [True]*3, predominant=False, **args) == "부분 충족"
+    for intermittent, menses in [(False, False), (True, True)]:
+        assert "별도 평가" in symptom_screen(ADULT, 8, 4, [True]*3, intermittent=intermittent, menses_only=menses)
+
+
+def test_axis_interpretation(records):
+    from src.recommendation import axis_explanation
+    for kind, expected in [("diet", False), ("stress", True), ("close", False)]:
+        r = recommend(records[kind], READY, 12, 7, 1)
+        e = r["supporting_statistics"]
+        assert e["axis"]["linked"] is expected
+        assert axis_explanation(e)
+    rec = deepcopy(records["interaction"])
+    rec.report["spearman"]["스트레스 · 복통"]["rho"] = .6
+    rec.report["spearman"]["스트레스 · 복부팽만"]["rho"] = None
+    e = recommend(rec, READY, 10, 5, 0)["supporting_statistics"]
+    assert e["axis"]["high"] == ["복통"] and e["axis"]["linked"]
+    assert "방귀" in axis_explanation(e)
+    rec.report["spearman"]["스트레스 · 복통"]["rho"] = None
+    assert not recommend(rec, READY, 10, 5, 0)["supporting_statistics"]["axis"]["linked"]
+
+
+def test_bowel_safeguards(records):
+    rec = records["stress"]
+    loose = replace(rec, frame=rec.frame.assign(bristol=7))
+    for screen in (Screen(), replace(READY, age=MINOR), replace(READY, persistent=True),
+                   replace(READY, flags=("bleeding",)), READY):
+        result = recommend(loose, screen, 12, 7, 1)
+        assert ("5-HT3" in str(result["medical_consultation_options"])) == (screen == READY)
+    hard = replace(rec, frame=rec.frame.assign(bristol=1))
+    assert "수용성" in recommend(hard, READY, 12, 7, 1)["primary_recommendation"]
+    assert ALERT in recommend(hard, replace(READY, pain=9), 12, 7, 1)["primary_recommendation"]
 
 
 def test_followup_and_refit(records):

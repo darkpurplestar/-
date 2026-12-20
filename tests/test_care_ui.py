@@ -139,3 +139,23 @@ def test_original_upload_connects_to_care_and_preserves_mode(app, rows):
     assert app.get("button_group")[0].value == "symptom_model"
     assert app.number_input[-1].value == 4 and app.subheader
     assert not app.error
+
+
+def test_axis_panel_and_safety(app, rows):
+    from src.care_ui import LIMIT_5HT
+    assert any(i.value == LIMIT_5HT for i in app.info)
+    app.selectbox[0].select("성인").run()
+    assert any("월평균 복통 또는 복부 불편감" in el.label for el in app.number_input)
+    upload(app, rows.assign(bristol=7))
+    press(app, "파일 연결 전 작성한 문진을 이 사람에게 적용")
+    go(app, "개인 증상 패턴과 권고")
+    assert any(i.value == LIMIT_5HT for i in app.info)
+    assert any("긴박변" in m.value for m in app.markdown)
+    assert not any("5-HT3" in m.value for m in app.markdown)
+    assert not any("저위험" in ex.label for ex in app.expander)
+
+    go(app, "현재 장 건강 상태 평가")
+    next(c for c in app.checkbox if "해당 사항이 없습니다" in c.label).check().run()
+    go(app, "개인 증상 패턴과 권고")
+    assert any("저위험" in ex.label for ex in app.expander)
+    assert any("5-HT3" in m.value for m in app.markdown)
