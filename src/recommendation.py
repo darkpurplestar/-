@@ -47,6 +47,38 @@ def reliability(scores, details, days):
     return dict(best=best, gap=gap, folds=folds, stability=stability, warnings=warnings)
 
 
+def axis_evidence(report, quality, models):
+    """Describe a selected validation mode without fitting or re-ranking any model."""
+    rhos = {symptom: report["spearman"][f"스트레스 · {symptom}"]["rho"]
+            for symptom in ("복부팽만", "복통")}
+    high = [name for name, rho in rhos.items() if finite(rho) and rho >= .6]
+    best = quality["best"]
+    baseline = models["A"]["rmse"]
+    improves = (best in ("B", "C") and finite(baseline)
+                and models[best]["rmse"] < baseline)
+    return dict(rhos=rhos, high=high, improves=improves,
+                linked=bool(high and improves and not quality["warnings"]))
+
+
+def axis_explanation(e):
+    axis, best = e["axis"], e["best"]
+    if e["stability"] in ("낮음", "비교 보류"):
+        return "검증 횟수나 모형 간 차이, 비교 가능한 자료가 충분하지 않아 장-뇌 관련 해석을 보류합니다."
+    if best == "A":
+        return "Model A에서 오차가 가장 작았습니다. 이 기간에는 식이·가스 정보가 상대적으로 유용했습니다."
+    if not axis["improves"]:
+        return "Model A 대비 시간순 예측오차 감소가 확인되지 않았습니다."
+    message = "현재 개인자료에서는 스트레스 정보가 복부팽만 예측에 추가적인 가치를 보입니다."
+    if best == "C" and finite(e["interaction_beta"]) and abs(e["interaction_beta"]) > 1e-10:
+        message += " 스트레스 수준에 따라 방귀 횟수와 팽만의 관계가 달라질 가능성이 있습니다."
+    if axis["linked"]:
+        message += (" 스트레스와 " + "·".join(axis["high"]) +
+                    "의 높은 양의 상관도 관찰돼 장-뇌 상호작용이 증상 변화와 관련될 가능성이 있습니다.")
+    else:
+        message += " 모형 순위만으로 장-뇌 관련 패턴을 판단하기 어렵습니다."
+    return message
+
+
 def _evidence(record, mode):
     rep, df = record.report, record.frame
     scores, details, errors = record.validations.get(mode, ({}, {}, {}))
@@ -70,7 +102,7 @@ def _evidence(record, mode):
             wins = int((c.absolute_error < b.absolute_error).sum())
     term = rep["fit"].get("C", {}).get("coefficients", {}).get("centered_flatulence:centered_stress", {})
     a, b, c = (models[m]["rmse"] for m in FEATURES)
-    return dict(**quality, days=len(df), method=mode, models=models, rho=rho, halves=halves, irr=irr,
+    return dict(**quality, axis=axis_evidence(rep, quality, models), days=len(df), method=mode, models=models, rho=rho, halves=halves, irr=irr,
                 b_gain=_decrease(a, b), c_gain=_decrease(b, c), interaction_wins=wins,
                 interaction_beta=term.get("beta"), errors=errors)
 
@@ -157,6 +189,17 @@ def recommend(record, screen, food, stress, over, observed=None):
                   stress_delta=stress-means["stress"], gas=gas, gas_pct=pct, predicted_bloating=score,
                   bowel=bowel, screening=asdict(screen), bloating_mean=means["bloating"])
     primary, secondary = _actions(pattern, status, screen)
+    linked = e["axis"]["linked"]
+    if not safety_text(screen):
+        if linked and pattern != MIXED:
+            primary = ("추가적인 식이 제한보다 수면 시간, 스트레스 상황, 활동량과 증상 변화를 우선 기록하세요. "
+                       "일상생활에 지장이 계속되면 의료진과 상담하세요.")
+            if pattern == INTERACTION:
+                secondary = "방귀 횟수가 비슷한 날끼리 스트레스와 복부팽만을 비교하세요."
+        if bowel["label"] == "변비 우세":
+            secondary = primary
+            primary = ("규칙적으로 식사하고 수분을 충분히 섭취하며 무리 없는 활동을 이어가세요. "
+                       "수용성 식이섬유는 개인에게 맞는지 확인하세요.")
     followup = "한 가지 조치를 선택하고 3일 또는 7일간 같은 척도로 기록해 전후 변화를 비교하세요."
     if safety_text(screen):
         followup = "문진·진료를 우선하고 기록 때문에 평가를 미루지 마세요."
@@ -195,5 +238,5 @@ def recommend(record, screen, food, stress, over, observed=None):
     return dict(current_status=status, safety_level=safety(screen), dominant_pattern=pattern,
                 primary_recommendation=primary, secondary_recommendation=secondary,
                 reasoning=reasons, supporting_statistics=e,
-                medical_consultation_options=consultation_options(screen, bowel["label"], pattern, symptoms),
+                medical_consultation_options=consultation_options(screen, bowel["label"], pattern, symptoms or linked),
                 uncertainty_warning=warnings, followup_plan=followup)

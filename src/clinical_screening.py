@@ -31,6 +31,7 @@ class Screen:
     bloating: float | None = None
     impact: str = UNKNOWN
     persistent: bool = False
+    rome: str = "문진 미완료"
 
 
 def safety(screen):
@@ -55,19 +56,22 @@ def safety_text(screen):
     return ""
 
 
-def symptom_screen(age, months, pain_days, related, constipation=None):
-    """Rome IV symptom subset only. None is distinct from an explicit negative."""
-    if age not in (ADULT, MINOR) or months is None or pain_days is None or None in related:
+def symptom_screen(age, months, monthly_days, related, *, intermittent=None,
+                   menses_only=None, predominant=None):
+    """Rome V C1/H1a symptom subset. Other causes require clinical evaluation."""
+    if (age not in (ADULT, MINOR) or months is None or monthly_days is None
+            or len(related) != 3 or None in related or intermittent is None
+            or menses_only is None or (age == MINOR and predominant is None)):
         return "문진 미완료"
-    if age == MINOR and constipation is None:
-        return "문진 미완료"
+    if menses_only or not intermittent:
+        return "증상 양상이 달라 별도 평가 필요"
     if age == ADULT:
-        possible = months >= 6 and pain_days >= 1 and sum(related) >= 2
+        possible = months >= 6 and monthly_days >= 3 and sum(related) >= 2
     else:
-        possible = months >= 2 and pain_days >= 4 and any(related) and constipation in ("없음", "복통 지속")
+        possible = months >= 2 and monthly_days >= 4 and any(related) and predominant
     if possible:
-        return "증상기준 충족 가능성"
-    if pain_days > 0 and (any(related) or months > 0):
+        return "문진상 증상 요건에 부합"
+    if monthly_days > 0 and (any(related) or months > 0):
         return "부분 충족"
     return "현재 자료로는 충족하지 않음"
 
@@ -80,6 +84,8 @@ def bowel_pattern(frame):
     labels = {(True, False): "변비 우세", (False, True): "설사 우세",
               (True, True): "혼합형", (False, False): "뚜렷한 우세 없음"}
     label = labels[hard > n / 4, loose > n / 4] if n >= 3 else "자료 부족"
+    if n >= 3 and n in (4 * hard, 4 * loose):
+        label = "경계값 · 판단 보류"
     return dict(label=label, days=n, hard=hard, loose=loose)
 
 
@@ -90,15 +96,15 @@ def consultation_options(screen, bowel, pattern, symptomatic):
         return ["연령에 맞는 평가와 상담이 필요합니다. 소아·청소년은 보호자와 함께 소아청소년과에 문의하세요."]
     options = []
     if bowel == "변비 우세":
-        options.append("변비 관련 상담 · 수용성 식이섬유와 변비 치료용 처방약 계열의 적합성을 의료진에게 물어볼 수 있습니다.")
+        options.append("변비 관련 상담 · 수용성 식이섬유의 적합성과 증상이 지속될 때 장운동이나 분비를 촉진하는 "
+                       "치료가 필요한지 의료진과 상의할 수 있습니다.")
     if bowel == "설사 우세":
-        options.append("설사 관련 상담 · 원인 평가와 설사 증상 조절 치료에 관해 의료진과 상의할 수 있습니다.")
+        options.append("설사 관련 상담 · 의료진이 IBS-D로 확인한 일부 성인에서 5-HT3 수용체 길항제의 "
+                       "적합성과 부작용을 상담할 수 있습니다. 이 일지만으로 사용 여부를 정할 수 없습니다.")
     if bowel == "혼합형":
         options.append("단단한 변과 묽은 변이 모두 기록됐습니다. 시기별 증상과 복용 중인 약을 의료진에게 알려 주세요.")
-    if symptomatic:
-        options.append("복통·팽만 상담 · 일부 성인에서 쓰이는 페퍼민트 오일 등 비처방 선택지의 적합성과 부작용을 의료진 또는 약사에게 문의할 수 있습니다.")
-    if pattern in ("스트레스 관련 장–뇌 패턴", "상호작용 패턴", "혼합 패턴"):
-        options.append("장–뇌 행동치료 · 인지행동치료(CBT), 장 지향 최면치료, 수면·스트레스 관리에 대해 상의할 수 있습니다. "
-                       "통증이 지속된다면 신경조절제의 적합성은 의료진이 판단합니다.")
-    options.append("증상이 지속되면 의료진과 적절성을 상담하십시오.")
+    if symptomatic or pattern in ("스트레스 관련 장–뇌 패턴", "상호작용 패턴", "혼합 패턴"):
+        options.append("통증이나 증상이 일상에 영향을 준다면 장-뇌 행동치료(인지행동치료, CBT) 또는 "
+                       "신경조절제의 필요성과 위험을 의료진과 상의할 수 있습니다.")
+    options.append("증상이 지속되면 의료진과 상담하세요.")
     return options
