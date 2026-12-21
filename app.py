@@ -16,23 +16,8 @@ st.html(ROOT / "src" / "style.css")
 
 
 def welcome():
-    heading("GUT–BRAIN LAB", "내 장 건강 기록 살펴보기",
-            "식사와 스트레스에 따라 가스와 복부팽만이 어떻게 달라지는지 알아보세요.", "연구·교육용")
-    with panel("start", "지금 불편한 증상이 있나요?", "기록 파일이 없어도 현재 증상과 위험신호부터 확인할 수 있습니다."):
-        if st.button("현재 상태 입력하기", type="primary", icon=":material/arrow_forward:", width="stretch"):
-            st.switch_page(status_page)
-        st.caption("개인 예측에는 연속 15일 이상의 CSV 또는 XLSX 일지가 필요합니다. 21일 이상을 권장합니다.")
-    with panel("steps", "이용 순서"):
-        steps = ("현재 상태 입력", "위험신호 확인", "개인 기록 분석", "미래 증상 예측",
-                 "개인 패턴 해석", "관리 방향 제안", "이후 변화 추적")
-        st.html('<div class="flow steps">' + '<i>→</i>'.join(
-            f'<span><b>{i:02}</b>{step}</span>' for i, step in enumerate(steps, 1)) + '</div>')
-        st.caption("왼쪽 메뉴에서 단계별 화면을 열 수 있습니다. 휴대폰에서는 왼쪽 위 메뉴를 누르세요.")
-    st.info("이름·학번·연락처를 뺀 본인 기록만 올리세요. 입력 내용은 서버에서 현재 세션 동안 처리하며 "
-            "앱이 파일로 보관하지 않습니다. 공용 기기에서는 사용 후 메뉴에서 ‘내 기록 비우기’를 누르고 탭을 닫으세요.")
-    with st.expander("연구결과 · 통계 상세보기"):
-        st.caption("대상자 A와 B는 연구용 데모 데이터입니다. 개인 예측에는 본인이 올린 기록만 사용합니다.")
-        st.page_link(overview_page)
+    from src.home import render
+    render(status_page, validation_page, map_page, overview_page)
 
 
 def longitudinal_view(render):
