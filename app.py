@@ -49,7 +49,12 @@ def response():
 
 
 def status():
-    care_ui.status(stats_page)
+    care_ui.status(stats_page, diary_page)
+
+
+def daily():
+    from src.diary import editor
+    editor()
 
 
 def stats():
@@ -71,6 +76,7 @@ def make_page(func, title, path, icon):
 home_page = make_page(welcome, "시작하기", "home", "home")
 overview_page = make_page(overview, "연구 개요", "overview", "space_dashboard")
 status_page = make_page(status, "현재 장 건강 상태 평가", "status", "fact_check")
+diary_page = make_page(daily, "개인 일지 입력", "daily-diary", "edit_note")
 stats_page = make_page(stats, "개인 통계분석", "statistics", "analytics")
 validation_page = make_page(validation, "시간순 예측 검증", "validation", "query_stats")
 personal_page = make_page(personal, "개인별 예측", "predictor", "tune")
@@ -79,7 +85,7 @@ follow_page = make_page(tracking, "권고 후 추적평가", "followup", "event_
 map_page = make_page(response, "장–뇌 반응지도", "response-map", "grid_on")
 
 groups = {
-    "현재 상태 · 안전성 · 생활습관": [home_page, status_page],
+    "현재 상태 · 안전성 · 생활습관": [home_page, status_page, diary_page],
     "개인 분석과 예측": [stats_page, validation_page, personal_page],
     "관리 방향과 추적": [advice_page, follow_page, map_page],
     "연구결과 · 통계 상세보기": [
