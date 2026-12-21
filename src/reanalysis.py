@@ -87,6 +87,17 @@ def _input(days, *, manual=False):
             st.info("파일을 올리면 개인별 분석을 시작합니다. 저장된 A/B 통계는 ‘기존 연구 결과’에서 확인하세요.")
         return None
     df = read_upload(source.getvalue(), source.name)
+    from .diary import normalize_fodmap
+    normalized, mismatch = normalize_fodmap(df)
+    if mismatch:
+        st.warning("FODMAP 총점과 하위 점수 합계가 다른 행이 있습니다.")
+        choice = st.radio("사용할 FODMAP 점수", ["선택하세요", "하위 점수 합계", "기존 총점"],
+                          key="fod_choice_" + source.file_id)
+        if choice == "선택하세요":
+            return None
+        if choice == "하위 점수 합계":
+            normalized, _ = normalize_fodmap(df, True)
+    df = normalized
     mapped, full = _connect(df, source.file_id)
     groups = split_subjects(mapped)
     subject = st.selectbox("검증할 대상자", list(groups)) if "subject" in mapped else next(iter(groups))

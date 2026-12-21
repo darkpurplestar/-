@@ -131,10 +131,11 @@ def assessment(key):
     st.caption(SOURCES)
 
 
-def status(stats_page):
+def status(stats_page, diary_page):
     heading("01   /   CHECK-IN", "현재 장 건강 상태 평가",
             "일별 기록에서 평소와 최근 상태를 비교하고, 증상과 위험신호를 확인하세요.", "개인 기록")
     alert = st.container()
+    st.page_link(diary_page, label="개인 일지 입력 · 하루 장 건강 기록표")
     with st.expander("개인 일별 기록 연결 · CSV / XLSX", expanded=not st.session_state.get("diaries")):
         st.caption("익명 기록만 사용하세요. 일별 자료와 문진은 이 세션에만 보관하며 새로고침하면 사라집니다.")
         try:
