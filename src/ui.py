@@ -1,6 +1,9 @@
 """Shared view components. Statistical values come from the data files."""
 
 from contextlib import contextmanager
+from base64 import b64encode
+from functools import lru_cache
+from pathlib import Path
 from decimal import Decimal
 from html import escape
 
@@ -26,9 +29,18 @@ def pvalue(number):
     return f"{number:.{places}f}"
 
 
+@lru_cache(maxsize=1)
+def heading_art():
+    """Cache only bundled, public illustrations; never personal records."""
+    assets = Path(__file__).resolve().parents[1] / "assets"
+    return '<div class="heading-art" aria-hidden="true">' + ''.join(
+        f'<img alt="" src="data:image/png;base64,{b64encode((assets / name).read_bytes()).decode("ascii")}">'
+        for name in ("brain.png", "microbiome.png")) + '</div>'
+
+
 def heading(kicker, title, description, label="연구용 프로토타입"):
     st.html(f'<div class="headline"><div><div class="kicker">{kicker}</div>'
-            f'<h1>{title}</h1></div><span class="flag">{escape(label)}</span></div>'
+            f'<h1>{title}</h1></div>{heading_art()}<span class="flag">{escape(label)}</span></div>'
             f'<div class="lead">{description}</div>')
 
 

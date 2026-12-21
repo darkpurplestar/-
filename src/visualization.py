@@ -7,22 +7,22 @@ from .data import EXPERIMENT
 from .models import FEATURES
 from .statistics import finite
 
-TEAL = "#078477"
-BLUE = "#506fd1"
-PURPLE = "#9464b6"
+TEAL = "#65d9d0"
+BLUE = "#80a7ff"
+PURPLE = "#c79af0"
 COLORS = {"A": TEAL, "B": BLUE, "C": PURPLE}
-INK = "#19334c"
-GRID = "#e6edf3"
+INK = "#dceafa"
+GRID = "#2a4056"
 
 
 def base(fig, height, legend=True):
     fig.update_layout(
-        template="plotly_white", height=height, showlegend=legend,
+        template="plotly_dark", height=height, showlegend=legend,
         font=dict(family="Segoe UI, Malgun Gothic, sans-serif", color=INK, size=13),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         margin=dict(l=6, r=12, t=42 if legend else 16, b=8),
         legend=dict(orientation="h", yanchor="bottom", y=1.015, x=0),
-        hoverlabel=dict(bgcolor="#ffffff"), bargap=.32, bargroupgap=.14,
+        hoverlabel=dict(bgcolor="#142b43", font_color="#e9f2ff"), bargap=.32, bargroupgap=.14,
     )
     fig.update_xaxes(automargin=True, showgrid=False, fixedrange=True)
     fig.update_yaxes(automargin=True, gridcolor=GRID, fixedrange=True, zerolinecolor=GRID)
